@@ -3,10 +3,10 @@
 ## Postup spuštění
 1. Otevřete složku `Ježek Petr` v terminálu.
 2. Nainstalujte závislosti příkazem `pip install -r requirements.txt`.
-3. **Desktopová hra:** spusťte `python src/main.py`.
-4. **Webové rozhraní:** spusťte `python web/app.py` a otevřete v prohlížeči adresu `http://127.0.0.1:5000`.
+3. **Desktopová hra:** spusťte `python -B src/main.py`.
+4. **Webové rozhraní:** spusťte `python -B web/app.py` a otevřete v prohlížeči adresu `http://127.0.0.1:5000`.
 
-> Při prvním spuštění hry nebo webu se automaticky vytvoří databáze `databaze/dino_run.db` ze skriptů `schema.sql` a `data.sql`.
+> Parametr `-B` (nebo `PYTHONDONTWRITEBYTECODE=1`) brání vytváření složek `__pycache__` a souborů `.pyc`. Při prvním spuštění hry nebo webu se automaticky vytvoří databáze `databaze/dino_run.db` ze skriptů `schema.sql` a `data.sql`.
 
 ## Popis uživatelského rozhraní (Hra)
 - **Hlavní menu:**

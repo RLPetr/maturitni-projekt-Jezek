@@ -1,607 +1,305 @@
-"""Hlavní modul hry Dino Run (Pygame + napojení na SQLite databázi).
+"""Hlavní modul hry Dino Run (Pygame + SQLite 3 + obrázky z assets/images)."""
 
-Obsahuje:
-- hlavní menu s zadáním přezdívky hráče,
-- nastavení klávesy pro skok (synchronizované s tabulkou nastaveni) a štítku hry,
-- herní smyčku s pohybem dinosaura, překážkami, skóre a detekcí kolize,
-- obrazovku Game Over s uložením výsledku do tabulky hra (a volitelně hra_tag).
-"""
+import sys
+sys.dont_write_bytecode = True  # Nevytváří složku __pycache__ ani soubory .pyc
 
 from pathlib import Path
 import random
 import sqlite3
-import sys
 import pygame
 
-# Umožní import modulu db jak při spuštění `python src/main.py`, tak z jiného adresáře
 SRC_DIR = Path(__file__).resolve().parent
-if str(SRC_DIR) not in sys.path:
-    sys.path.insert(0, str(SRC_DIR))
-
+PROJECT_ROOT = SRC_DIR.parent
+IMG_DIR = PROJECT_ROOT / "game" / "assets" / "images"
+sys.path.insert(0, str(SRC_DIR))
 import db  # noqa: E402
 
-# Inicializace Pygame a okna
+# Základní nastavení okna a barev
 pygame.init()
-
-SCREEN_WIDTH = 800
-SCREEN_HEIGHT = 500
-GROUND_Y = 400
-screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
+W, H, FPS = 800, 500, 60
+GROUND_Y = 368  # Horizont v obrázku pozadi.png (cca 73,6 % výšky)
+screen = pygame.display.set_mode((W, H))
 pygame.display.set_caption("Dino Run")
-
 clock = pygame.time.Clock()
-FPS = 60
 
-# Barevná paleta sladěná s webovým rozhraním
-BG_COLOR = (26, 26, 26)
-PANEL_COLOR = (34, 34, 34)
-TEXT_COLOR = (240, 240, 240)
-MUTED_TEXT = (160, 160, 160)
-BTN_DEFAULT = (50, 50, 50)
-BTN_HOVER = (92, 184, 92)
-BTN_TEXT = (255, 255, 255)
-BORDER_COLOR = (70, 70, 70)
-GROUND_COLOR = (90, 90, 90)
-DINO_COLOR = (92, 184, 92)
-DINO_EYE_COLOR = (26, 26, 26)
-CACTUS_COLOR = (168, 102, 50)
-DANGER_COLOR = (244, 67, 54)
-INPUT_ACTIVE_BORDER = (92, 184, 92)
+BG, PANEL, WHITE, MUTED = (26, 26, 26), (34, 34, 34), (240, 240, 240), (170, 170, 170)
+GREEN, BTN_BG, BORDER, RED = (92, 184, 92), (50, 50, 50), (75, 75, 75), (244, 67, 54)
+font_big = pygame.font.SysFont("Courier New", 42, bold=True)
+font_mid = pygame.font.SysFont("Courier New", 22, bold=True)
+font_sm = pygame.font.SysFont("Courier New", 16)
 
-# Fonty
-font_title = pygame.font.SysFont("Courier New", 42, bold=True)
-font_btn = pygame.font.SysFont("Courier New", 24, bold=True)
-font_info = pygame.font.SysFont("Courier New", 19)
-font_small = pygame.font.SysFont("Courier New", 15)
-
-# Mapování databázových hodnot key_binds na názvy a konstanty kláves Pygame
-KEY_OPTIONS = [
-    ("SPACE", "SPACE", pygame.K_SPACE),
-    ("UP_ARROW", "UP ARROW", pygame.K_UP),
-    ("W", "W", pygame.K_w),
-]
-TAG_OPTIONS = ["Casual", "Speedrun", "Hardcore"]
+KEYS = [("SPACE", "SPACE", pygame.K_SPACE), ("UP_ARROW", "UP ARROW", pygame.K_UP), ("W", "W", pygame.K_w)]
+TAGS = ["Casual", "Speedrun", "Hardcore"]
 
 
-def get_key_label(key_code_str: str) -> str:
-    """Vrátí uživatelský popisek klávesy podle její hodnoty v databázi."""
-    for db_val, label, _ in KEY_OPTIONS:
-        if db_val == key_code_str:
-            return label
-    return "SPACE"
+def load_image(name, size=None, height=None):
+    """Načte PNG obrázek ze složky game/assets/images a případně ho změní na velikost."""
+    img = pygame.image.load(str(IMG_DIR / name)).convert_alpha()
+    if size:
+        return pygame.transform.smoothscale(img, size)
+    if height:
+        ratio = height / img.get_height()
+        return pygame.transform.smoothscale(img, (int(img.get_width() * ratio), height))
+    return img
 
 
-def get_pygame_key(key_code_str: str) -> int:
-    """Převede hodnotu key_binds z databáze na konstantu klávesy Pygame."""
-    for db_val, _, pg_key in KEY_OPTIONS:
-        if db_val == key_code_str:
-            return pg_key
-    return pygame.K_SPACE
+# Načtení obrázků hry
+BG_IMG = load_image("pozadi.png", size=(W, H))
+DINO_IMGS = [load_image("dino 1.png", height=76), load_image("dino 2.png", height=76)]
+CACTUS_IMGS = [load_image("kaktus 1.png", height=62), load_image("kaktus 2.png", height=66)]
 
 
 class Button:
-    """Jednoduché interaktivní tlačítko s hover efektem a callback funkcí."""
+    """Jednoduché tlačítko v menu s hover efektem."""
 
-    def __init__(self, text, x, y, width, height, callback):
-        """Inicializuje polohu, rozměr, text a obslužnou funkci tlačítka."""
+    def __init__(self, text, y, action):
         self.text = text
-        self.rect = pygame.Rect(x, y, width, height)
-        self.callback = callback
-        self.is_hovered = False
+        self.rect = pygame.Rect((W - 260) // 2, y, 260, 48)
+        self.action = action
 
-    def update(self, mouse_pos):
-        """Aktualizuje stav najetí myši nad tlačítko."""
-        self.is_hovered = self.rect.collidepoint(mouse_pos)
+    def draw(self, mouse_pos):
+        color = GREEN if self.rect.collidepoint(mouse_pos) else BTN_BG
+        pygame.draw.rect(screen, color, self.rect, border_radius=8)
+        pygame.draw.rect(screen, BORDER, self.rect, 2, border_radius=8)
+        surf = font_mid.render(self.text, True, WHITE)
+        screen.blit(surf, surf.get_rect(center=self.rect.center))
 
-    def draw(self, surface):
-        """Vykreslí tlačítko včetně rámečku a vycentrovaného popisku."""
-        color = BTN_HOVER if self.is_hovered else BTN_DEFAULT
-        pygame.draw.rect(surface, color, self.rect, border_radius=8)
-        pygame.draw.rect(surface, BORDER_COLOR, self.rect, width=2, border_radius=8)
-
-        text_surf = font_btn.render(self.text, True, BTN_TEXT)
-        text_rect = text_surf.get_rect(center=self.rect.center)
-        surface.blit(text_surf, text_rect)
-
-    def handle_event(self, event):
-        """Zavolá callback při kliknutí levým tlačítkem myši."""
-        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            if self.is_hovered and self.callback:
-                self.callback()
+    def click(self, event):
+        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and self.rect.collidepoint(event.pos):
+            self.action()
 
 
-class Dinosaur:
-    """Hráčova postava dinosaura se skokem, gravitací a jednoduchou animací běhu."""
+class Dino:
+    """Hráčova postava – řeší skok, gravitaci, animaci a kolizní obdélník."""
 
-    WIDTH = 44
-    HEIGHT = 54
-    GRAVITY = 0.85
-    JUMP_VELOCITY = -15.5
-
-    def __init__(self, x: int = 110):
-        """Nastaví počáteční polohu dinosaura na zemi."""
-        self.x = x
-        self.y = float(GROUND_Y - self.HEIGHT)
-        self.vy = 0.0
+    def __init__(self):
+        self.x, self.vy, self.frame = 100, 0.0, 0
+        self.y = float(GROUND_Y - DINO_IMGS[0].get_height())
         self.on_ground = True
-        self.anim_timer = 0
-        self.rect = pygame.Rect(self.x, int(self.y), self.WIDTH, self.HEIGHT)
 
     def reset(self):
-        """Vrátí dinosaura do výchozí polohy před novým kolem."""
-        self.y = float(GROUND_Y - self.HEIGHT)
-        self.vy = 0.0
-        self.on_ground = True
-        self.anim_timer = 0
-        self._sync_rect()
+        self.__init__()
 
     def jump(self):
-        """Provede skok, pokud dinosaurus stojí na zemi."""
         if self.on_ground:
-            self.vy = self.JUMP_VELOCITY
-            self.on_ground = False
+            self.vy, self.on_ground = -15.5, False
 
     def update(self):
-        """Aplikuje gravitaci, aktualizuje polohu i animační čítač běhu."""
-        self.vy += self.GRAVITY
+        self.vy += 0.85
         self.y += self.vy
+        floor = float(GROUND_Y - DINO_IMGS[0].get_height())
+        if self.y >= floor:
+            self.y, self.vy, self.on_ground = floor, 0.0, True
+        self.frame = (self.frame + 1) % 16
 
-        floor_y = float(GROUND_Y - self.HEIGHT)
-        if self.y >= floor_y:
-            self.y = floor_y
-            self.vy = 0.0
-            self.on_ground = True
+    def rect(self):
+        img = DINO_IMGS[0 if self.frame < 8 or not self.on_ground else 1]
+        return img.get_rect(topleft=(self.x, int(self.y))).inflate(-24, -10)
 
-        self.anim_timer = (self.anim_timer + 1) % 16
-        self._sync_rect()
-
-    def _sync_rect(self):
-        """Synchronizuje kolizní obdélník s aktuální pozicí (mírně zúžený pro férovou kolizi)."""
-        self.rect = pygame.Rect(self.x + 6, int(self.y) + 4, self.WIDTH - 12, self.HEIGHT - 6)
-
-    def draw(self, surface):
-        """Vykreslí stylizovaného retro dinosaura."""
-        base_x = self.x
-        base_y = int(self.y)
-
-        # Tělo a ocas
-        pygame.draw.rect(surface, DINO_COLOR, (base_x + 8, base_y + 18, 28, 24), border_radius=4)
-        pygame.draw.rect(surface, DINO_COLOR, (base_x, base_y + 24, 10, 10), border_radius=2)
-        # Hlava a oko
-        pygame.draw.rect(surface, DINO_COLOR, (base_x + 18, base_y, 26, 20), border_radius=4)
-        pygame.draw.rect(surface, DINO_EYE_COLOR, (base_x + 34, base_y + 5, 4, 4))
-        # Malá přední ruka
-        pygame.draw.rect(surface, DINO_COLOR, (base_x + 34, base_y + 26, 8, 5))
-
-        # Animace nohou při běhu na zemi
-        if self.on_ground and self.anim_timer < 8:
-            pygame.draw.rect(surface, DINO_COLOR, (base_x + 12, base_y + 42, 7, 12))
-            pygame.draw.rect(surface, DINO_COLOR, (base_x + 25, base_y + 42, 7, 7))
-        elif self.on_ground:
-            pygame.draw.rect(surface, DINO_COLOR, (base_x + 12, base_y + 42, 7, 7))
-            pygame.draw.rect(surface, DINO_COLOR, (base_x + 25, base_y + 42, 7, 12))
-        else:
-            pygame.draw.rect(surface, DINO_COLOR, (base_x + 12, base_y + 42, 7, 10))
-            pygame.draw.rect(surface, DINO_COLOR, (base_x + 25, base_y + 42, 7, 10))
+    def draw(self):
+        screen.blit(DINO_IMGS[0 if self.frame < 8 or not self.on_ground else 1], (self.x, int(self.y)))
 
 
-class Obstacle:
-    """Zemní překážka (kaktus) pohybující se zprava doleva."""
+class Cactus:
+    """Překážka pohybující se zprava doleva."""
 
-    def __init__(self, x: int, width: int, height: int):
-        """Vytvoří kaktus na dané souřadnici x se zvolenou velikostí."""
-        self.x = float(x)
-        self.width = width
-        self.height = height
-        self.y = GROUND_Y - height
-        self.rect = pygame.Rect(int(self.x), self.y, self.width, self.height)
+    def __init__(self):
+        self.img = random.choice(CACTUS_IMGS)
+        self.x = float(W + 30)
+        self.y = GROUND_Y - self.img.get_height() + 4
 
-    def update(self, speed: float):
-        """Posune překážku doleva aktuální rychlostí hry."""
+    def update(self, speed):
         self.x -= speed
-        self.rect.x = int(self.x)
 
-    def is_offscreen(self) -> bool:
-        """Vrátí True, jakmile překážka opustí levou hranu okna."""
-        return self.x + self.width < -20
+    def rect(self):
+        return self.img.get_rect(topleft=(int(self.x), self.y)).inflate(-18, -10)
 
-    def draw(self, surface):
-        """Vykreslí kaktus se dvěma postranními rameny."""
-        cx = int(self.x)
-        pygame.draw.rect(surface, CACTUS_COLOR, (cx, self.y, self.width, self.height), border_radius=3)
-        if self.width >= 24:
-            pygame.draw.rect(surface, CACTUS_COLOR, (cx - 6, self.y + 12, 8, 6), border_radius=2)
-            pygame.draw.rect(surface, CACTUS_COLOR, (cx - 6, self.y + 6, 5, 10), border_radius=2)
-            pygame.draw.rect(surface, CACTUS_COLOR, (cx + self.width - 2, self.y + 16, 8, 6), border_radius=2)
-            pygame.draw.rect(surface, CACTUS_COLOR, (cx + self.width + 1, self.y + 8, 5, 12), border_radius=2)
+    def draw(self):
+        screen.blit(self.img, (int(self.x), self.y))
 
 
-# ---------------------------------------------------------------------------
-# Globální stav aplikace a herní proměnné
-# ---------------------------------------------------------------------------
-current_view = "menu"  # "menu", "options", "game", "game_over"
-player_name = "petr"   # výchozí hráč z databaze/data.sql
-input_active = False
-player_id = None
-db_status_message = ""
-db_status_color = MUTED_TEXT
-
-current_jump_key = "SPACE"
-key_index = 0
-selected_tag = "Casual"
-tag_index = 0
-
-dino = Dinosaur()
-obstacles: list[Obstacle] = []
-game_speed = 6.5
-score = 0.0
-elapsed_ms = 0
-spawn_cooldown = 0
-ground_offset = 0
-last_save_message = ""
-last_save_color = MUTED_TEXT
-final_score = 0
-final_time_s = 0
-
-# Pole pro zadání přezdívky v hlavním menu
-name_input_rect = pygame.Rect((SCREEN_WIDTH - 280) // 2, 185, 280, 40)
+# Stav aplikace a hry
+view, player_name, typing, player_id = "menu", "petr", False, None
+key_idx, tag_idx = 0, 0
+status_msg, status_col, save_msg, save_col = "", MUTED, "", MUTED
+dino, obstacles, speed, score, elapsed_ms, cooldown = Dino(), [], 6.5, 0.0, 0, 70
+final_score, final_time = 0, 0
+name_box = pygame.Rect((W - 280) // 2, 185, 280, 40)
 
 
-def sync_player_from_db():
+def sync_player():
     """Načte hráče a jeho uloženou klávesu skoku z databáze SQLite."""
-    global player_id, current_jump_key, key_index, db_status_message, db_status_color
+    global player_id, key_idx, status_msg, status_col
     try:
         user = db.get_user_by_username(player_name)
-    except sqlite3.Error as exc:
-        player_id = None
-        db_status_message = f"Chyba DB: {exc}"
-        db_status_color = DANGER_COLOR
+    except sqlite3.Error as err:
+        player_id, status_msg, status_col = None, f"Chyba DB: {err}", RED
         return
-
-    if user is None:
-        player_id = None
-        db_status_message = "Hráč není v DB – registruj se na webu."
-        db_status_color = DANGER_COLOR
+    if not user:
+        player_id, status_msg, status_col = None, "Hráč není v DB – registruj se na webu.", RED
         return
-
     player_id = int(user["id"])
-    kb = user["key_binds"]
-    for idx, (db_val, _, _) in enumerate(KEY_OPTIONS):
-        if db_val == kb:
-            key_index = idx
-            current_jump_key = db_val
-            break
-    db_status_message = f"Připojen hráč: {user['jmeno']} (DB OK)"
-    db_status_color = BTN_HOVER
+    for i, (db_val, _, _) in enumerate(KEYS):
+        if db_val == user["key_binds"]:
+            key_idx = i
+    status_msg, status_col = f"Připojen: {user['jmeno']} (DB OK)", GREEN
 
 
-def spawn_obstacle():
-    """Vytvoří novou překážku vpravo mimo obrazovku s náhodnou velikostí."""
-    width = random.choice([22, 26, 30, 36])
-    height = random.choice([38, 48, 56])
-    obstacles.append(Obstacle(SCREEN_WIDTH + 30, width, height))
-
-
-def reset_game_state():
-    """Připraví proměnné pro nové herní kolo."""
-    global obstacles, game_speed, score, elapsed_ms, spawn_cooldown
-    global ground_offset, last_save_message, final_score, final_time_s
+def start_game():
+    """Spustí nové kolo a obnoví herní proměnné."""
+    global view, obstacles, speed, score, elapsed_ms, cooldown, save_msg
+    sync_player()
     dino.reset()
-    obstacles = []
-    game_speed = 6.5
-    score = 0.0
-    elapsed_ms = 0
-    spawn_cooldown = 75
-    ground_offset = 0
-    last_save_message = ""
-    final_score = 0
-    final_time_s = 0
+    obstacles, speed, score, elapsed_ms, cooldown, save_msg, view = [], 6.5, 0.0, 0, 70, "", "game"
 
 
-def handle_game_over():
-    """Ukončí aktuální běh a pokusí se uložit výsledek do databáze SQLite."""
-    global current_view, final_score, final_time_s, last_save_message, last_save_color
-    current_view = "game_over"
-    final_score = int(score)
-    final_time_s = max(1, elapsed_ms // 1000)
-
+def game_over():
+    """Ukončí kolo a uloží skóre se štítkem do databáze."""
+    global view, final_score, final_time, save_msg, save_col
+    view, final_score, final_time = "game_over", int(score), max(1, elapsed_ms // 1000)
     if player_id is None:
-        last_save_message = "Skóre neuloženo: hráč není registrován v DB."
-        last_save_color = DANGER_COLOR
+        save_msg, save_col = "Skóre neuloženo: hráč není v DB.", RED
         return
-
     try:
-        db.save_game_score(player_id, final_score, final_time_s, selected_tag)
-        last_save_message = f"Skóre {final_score} uloženo do DB (štítek: {selected_tag})."
-        last_save_color = BTN_HOVER
-    except sqlite3.Error as exc:
-        last_save_message = f"Chyba při ukládání do DB: {exc}"
-        last_save_color = DANGER_COLOR
-
-
-def action_start():
-    """Spustí novou hru po synchronizaci hráče a nastavení z DB."""
-    global current_view
-    sync_player_from_db()
-    reset_game_state()
-    current_view = "game"
-
-
-def action_options():
-    """Otevře obrazovku nastavení klávesy a štítku hry."""
-    global current_view
-    sync_player_from_db()
-    current_view = "options"
-
-
-def action_exit():
-    """Bezpečně ukončí Pygame a celou aplikaci."""
-    pygame.quit()
-    sys.exit()
-
-
-def action_back():
-    """Vrátí uživatele do hlavního menu."""
-    global current_view
-    current_view = "menu"
+        db.save_game_score(player_id, final_score, final_time, TAGS[tag_idx])
+        save_msg, save_col = f"Skóre {final_score} uloženo (tag: {TAGS[tag_idx]}).", GREEN
+    except sqlite3.Error as err:
+        save_msg, save_col = f"Chyba uložení: {err}", RED
 
 
 def toggle_key():
-    """Přepne klávesu pro skok a uloží změnu do DB, pokud je hráč přihlášen."""
-    global key_index, current_jump_key, db_status_message, db_status_color
-    key_index = (key_index + 1) % len(KEY_OPTIONS)
-    current_jump_key = KEY_OPTIONS[key_index][0]
-
+    """Přepne klávesu pro skok a uloží ji do tabulky nastaveni."""
+    global key_idx, status_msg, status_col
+    key_idx = (key_idx + 1) % len(KEYS)
     if player_id is not None:
         try:
-            db.update_user_key_bind(player_id, current_jump_key)
-            db_status_message = f"Klávesa uložena do DB: {get_key_label(current_jump_key)}"
-            db_status_color = BTN_HOVER
-        except sqlite3.Error as exc:
-            db_status_message = f"Chyba uložení klávesy: {exc}"
-            db_status_color = DANGER_COLOR
+            db.update_user_key_bind(player_id, KEYS[key_idx][0])
+            status_msg, status_col = f"Uloženo: {KEYS[key_idx][1]}", GREEN
+        except sqlite3.Error as err:
+            status_msg, status_col = f"Chyba DB: {err}", RED
 
 
 def toggle_tag():
-    """Cyklicky přepne štítek, který se uloží k další odehrané hře."""
-    global tag_index, selected_tag
-    tag_index = (tag_index + 1) % len(TAG_OPTIONS)
-    selected_tag = TAG_OPTIONS[tag_index]
+    """Cyklicky mění štítek přiřazovaný ke hře."""
+    global tag_idx
+    tag_idx = (tag_idx + 1) % len(TAGS)
 
 
-# Definice tlačítek pro jednotlivé obrazovky
-btn_w, btn_h = 260, 48
-start_x = (SCREEN_WIDTH - btn_w) // 2
-
-menu_buttons = [
-    Button("START", start_x, 265, btn_w, btn_h, action_start),
-    Button("OPTIONS", start_x, 328, btn_w, btn_h, action_options),
-    Button("EXIT", start_x, 391, btn_w, btn_h, action_exit),
-]
-
-options_buttons = [
-    Button("ZMĚNIT KLÁVESU", start_x, 245, btn_w, btn_h, toggle_key),
-    Button("ZMĚNIT ŠTÍTEK", start_x, 308, btn_w, btn_h, toggle_tag),
-    Button("ZPĚT", start_x, 380, btn_w, btn_h, action_back),
-]
-
-game_over_buttons = [
-    Button("HRÁT ZNOVU", start_x, 290, btn_w, btn_h, action_start),
-    Button("ZPĚT DO MENU", start_x, 355, btn_w, btn_h, action_back),
-]
+def set_view(name):
+    """Přepne aktuální obrazovku (menu / options)."""
+    global view
+    if name == "options":
+        sync_player()
+    view = name
 
 
-def draw_ground():
-    """Vykreslí zem a jednoduchý posouvající se vzorek terénu."""
-    pygame.draw.line(screen, GROUND_COLOR, (0, GROUND_Y), (SCREEN_WIDTH, GROUND_Y), 3)
-    for x in range(-40, SCREEN_WIDTH + 40, 40):
-        tick_x = x - (ground_offset % 40)
-        pygame.draw.line(screen, BORDER_COLOR, (tick_x, GROUND_Y + 10), (tick_x + 14, GROUND_Y + 10), 2)
-
-
-def update_game(dt_ms: int):
-    """Aktualizuje fyziku, překážky, skóre a kontroluje kolize v aktivní hře."""
-    global game_speed, score, elapsed_ms, spawn_cooldown, ground_offset
-
-    elapsed_ms += dt_ms
-    # Skóre roste plynule s uběhlým časem a postupně zrychluje hru
-    score += dt_ms * 0.015 * (game_speed / 6.5)
-    game_speed = min(13.5, 6.5 + score * 0.004)
-    ground_offset = int(ground_offset + game_speed)
-
-    dino.update()
-
-    spawn_cooldown -= 1
-    if spawn_cooldown <= 0:
-        spawn_obstacle()
-        # Interval mezi kaktusy se s rychlostí mírně zkracuje
-        min_gap = max(48, int(92 - game_speed * 3))
-        max_gap = max(72, int(135 - game_speed * 3))
-        spawn_cooldown = random.randint(min_gap, max_gap)
-
-    for obs in list(obstacles):
-        obs.update(game_speed)
-        if dino.rect.colliderect(obs.rect):
-            handle_game_over()
-            return
-        if obs.is_offscreen():
-            obstacles.remove(obs)
-
-
-def render_menu(mouse_pos):
-    """Vykreslí hlavní menu včetně vstupního pole pro přezdívku hráče."""
-    title = font_title.render("DINO RUN", True, BTN_HOVER)
-    screen.blit(title, title.get_rect(center=(SCREEN_WIDTH // 2, 85)))
-
-    subtitle = font_info.render("Hlavní menu (klikni na pole a zadej hráče)", True, MUTED_TEXT)
-    screen.blit(subtitle, subtitle.get_rect(center=(SCREEN_WIDTH // 2, 130)))
-
-    label = font_small.render("Hráč:", True, TEXT_COLOR)
-    screen.blit(label, (name_input_rect.x, name_input_rect.y - 22))
-
-    # Vstupní pole pro jméno hráče
-    border = INPUT_ACTIVE_BORDER if input_active else BORDER_COLOR
-    pygame.draw.rect(screen, PANEL_COLOR, name_input_rect, border_radius=6)
-    pygame.draw.rect(screen, border, name_input_rect, width=2, border_radius=6)
-    cursor = "|" if input_active and (pygame.time.get_ticks() // 450) % 2 == 0 else ""
-    name_surf = font_info.render(player_name + cursor, True, TEXT_COLOR)
-    screen.blit(name_surf, (name_input_rect.x + 12, name_input_rect.y + 9))
-
-    status_surf = font_small.render(db_status_message, True, db_status_color)
-    screen.blit(status_surf, status_surf.get_rect(center=(SCREEN_WIDTH // 2, 244)))
-
-    for btn in menu_buttons:
-        btn.update(mouse_pos)
-        btn.draw(screen)
-
-
-def render_options(mouse_pos):
-    """Vykreslí podmenu nastavení ovládání a herního štítku."""
-    title = font_title.render("OPTIONS", True, BTN_HOVER)
-    screen.blit(title, title.get_rect(center=(SCREEN_WIDTH // 2, 85)))
-
-    info_key = font_info.render(f"Klávesa pro skok: [ {get_key_label(current_jump_key)} ]", True, TEXT_COLOR)
-    screen.blit(info_key, info_key.get_rect(center=(SCREEN_WIDTH // 2, 155)))
-
-    info_tag = font_info.render(f"Štítek hry (tag): [ {selected_tag} ]", True, TEXT_COLOR)
-    screen.blit(info_tag, info_tag.get_rect(center=(SCREEN_WIDTH // 2, 192)))
-
-    status_surf = font_small.render(db_status_message, True, db_status_color)
-    screen.blit(status_surf, status_surf.get_rect(center=(SCREEN_WIDTH // 2, 224)))
-
-    for btn in options_buttons:
-        btn.update(mouse_pos)
-        btn.draw(screen)
-
-
-def render_game():
-    """Vykreslí aktivní herní scénu (dinosaurus, kaktusy, zem, HUD)."""
-    draw_ground()
-    dino.draw(screen)
-    for obs in obstacles:
-        obs.draw(screen)
-
-    score_surf = font_info.render(f"Skóre: {int(score):05d}", True, TEXT_COLOR)
-    screen.blit(score_surf, (SCREEN_WIDTH - 200, 20))
-
-    time_surf = font_small.render(f"Čas: {elapsed_ms // 1000} s  |  Tag: {selected_tag}", True, MUTED_TEXT)
-    screen.blit(time_surf, (SCREEN_WIDTH - 260, 48))
-
-    hud_left = font_small.render(
-        f"Hráč: {player_name}  |  Skok: {get_key_label(current_jump_key)}  |  ESC: menu",
-        True,
-        MUTED_TEXT,
-    )
-    screen.blit(hud_left, (20, 22))
-
-
-def render_game_over(mouse_pos):
-    """Vykreslí scénu konce hry s výsledkem a stavem uložení do DB."""
-    draw_ground()
-    dino.draw(screen)
-    for obs in obstacles:
-        obs.draw(screen)
-
-    # Poloprůhledné ztmavení pozadí pro dobrou čitelnost výsledku
-    overlay = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.SRCALPHA)
-    overlay.fill((0, 0, 0, 175))
-    screen.blit(overlay, (0, 0))
-
-    title = font_title.render("GAME OVER", True, DANGER_COLOR)
-    screen.blit(title, title.get_rect(center=(SCREEN_WIDTH // 2, 125)))
-
-    summary = font_info.render(f"Skóre: {final_score}   |   Čas: {final_time_s} s", True, TEXT_COLOR)
-    screen.blit(summary, summary.get_rect(center=(SCREEN_WIDTH // 2, 185)))
-
-    save_surf = font_small.render(last_save_message, True, last_save_color)
-    screen.blit(save_surf, save_surf.get_rect(center=(SCREEN_WIDTH // 2, 225)))
-
-    hint = font_small.render("Tip: stiskni R nebo skokovou klávesu pro rychlý restart", True, MUTED_TEXT)
-    screen.blit(hint, hint.get_rect(center=(SCREEN_WIDTH // 2, 255)))
-
-    for btn in game_over_buttons:
-        btn.update(mouse_pos)
-        btn.draw(screen)
+def draw_text(text, font, color, center_y):
+    """Vykreslí vodorovně vycentrovaný řádek textu."""
+    surf = font.render(text, True, color)
+    screen.blit(surf, surf.get_rect(center=(W // 2, center_y)))
 
 
 def main():
-    """Hlavní vstupní bod aplikace – inicializuje DB a spouští herní smyčku."""
-    global current_view, input_active, player_name
+    """Inicializuje DB a provozuje hlavní herní smyčku."""
+    global typing, player_name, speed, score, elapsed_ms, cooldown
+    db.init_db(seed_sample_data=True)
+    sync_player()
 
-    # Automatické vytvoření a inicializace SQLite databáze při prvním spuštění
-    try:
-        db.init_db(seed_sample_data=True)
-        sync_player_from_db()
-    except sqlite3.Error as exc:
-        print(f"Varování: databázi se nepodařilo inicializovat ({exc}).")
+    buttons = {
+        "menu": [Button("START", 265, start_game), Button("OPTIONS", 328, lambda: set_view("options")), Button("EXIT", 391, lambda: (pygame.quit(), sys.exit()))],
+        "options": [Button("ZMĚNIT KLÁVESU", 245, toggle_key), Button("ZMĚNIT ŠTÍTEK", 308, toggle_tag), Button("ZPĚT", 380, lambda: set_view("menu"))],
+        "game_over": [Button("HRÁT ZNOVU", 290, start_game), Button("ZPĚT DO MENU", 355, lambda: set_view("menu"))],
+    }
 
-    running = True
-    while running:
-        dt_ms = clock.tick(FPS)
-        mouse_pos = pygame.mouse.get_pos()
+    while True:
+        dt = clock.tick(FPS)
+        mouse = pygame.mouse.get_pos()
+        jump_key = KEYS[key_idx][2]
 
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
-                running = False
-            elif event.type == pygame.KEYDOWN:
+                return pygame.quit()
+            if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_ESCAPE:
-                    if input_active:
-                        input_active = False
-                        sync_player_from_db()
-                    elif current_view != "menu":
-                        action_back()
+                    if typing:
+                        typing = False
+                        sync_player()
+                    elif view != "menu":
+                        set_view("menu")
                     else:
-                        running = False
-                elif current_view == "menu" and input_active:
+                        return pygame.quit()
+                elif view == "menu" and typing:
                     if event.key == pygame.K_RETURN:
-                        input_active = False
-                        sync_player_from_db()
+                        typing = False
+                        sync_player()
                     elif event.key == pygame.K_BACKSPACE:
                         player_name = player_name[:-1]
                     elif len(player_name) < 24 and event.unicode.isprintable():
                         player_name += event.unicode
-                elif current_view == "game":
-                    if event.key == get_pygame_key(current_jump_key):
-                        dino.jump()
-                elif current_view == "game_over":
-                    if event.key in (pygame.K_r, get_pygame_key(current_jump_key)):
-                        action_start()
+                elif view == "game" and event.key == jump_key:
+                    dino.jump()
+                elif view == "game_over" and event.key in (pygame.K_r, jump_key):
+                    start_game()
+            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and view == "menu":
+                was = typing
+                typing = name_box.collidepoint(event.pos)
+                if was and not typing:
+                    sync_player()
+            for btn in buttons.get(view, []):
+                btn.click(event)
 
-            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and current_view == "menu":
-                was_active = input_active
-                input_active = name_input_rect.collidepoint(event.pos)
-                if was_active and not input_active:
-                    sync_player_from_db()
+        if view == "game":
+            elapsed_ms += dt
+            score += dt * 0.015 * (speed / 6.5)
+            speed = min(13.5, 6.5 + score * 0.004)
+            dino.update()
+            cooldown -= 1
+            if cooldown <= 0:
+                obstacles.append(Cactus())
+                cooldown = random.randint(max(50, int(98 - speed * 3)), max(75, int(142 - speed * 3)))
+            for obs in list(obstacles):
+                obs.update(speed)
+                if dino.rect().colliderect(obs.rect()):
+                    game_over()
+                    break
+                if obs.x + obs.img.get_width() < -20:
+                    obstacles.remove(obs)
 
-            # Zpracování kliknutí na tlačítka podle aktivního pohledu
-            if current_view == "menu":
-                for btn in menu_buttons:
-                    btn.handle_event(event)
-            elif current_view == "options":
-                for btn in options_buttons:
-                    btn.handle_event(event)
-            elif current_view == "game_over":
-                for btn in game_over_buttons:
-                    btn.handle_event(event)
+        if view in ("game", "game_over"):
+            screen.blit(BG_IMG, (0, 0))
+            dino.draw()
+            for obs in obstacles:
+                obs.draw()
+            pygame.draw.rect(screen, PANEL, (0, 0, W, 42))
+            screen.blit(font_sm.render(f"Hráč: {player_name} | Skok: {KEYS[key_idx][1]} | ESC: menu", True, WHITE), (16, 12))
+            right_hud = font_sm.render(f"Skóre: {int(score):05d} | {elapsed_ms // 1000} s | {TAGS[tag_idx]}", True, GREEN)
+            screen.blit(right_hud, right_hud.get_rect(topright=(W - 16, 12)))
+            if view == "game_over":
+                overlay = pygame.Surface((W, H), pygame.SRCALPHA)
+                overlay.fill((0, 0, 0, 165))
+                screen.blit(overlay, (0, 0))
+                draw_text("GAME OVER", font_big, RED, 125)
+                draw_text(f"Skóre: {final_score} | Čas: {final_time} s", font_mid, WHITE, 185)
+                draw_text(save_msg, font_sm, save_col, 225)
+                draw_text("R nebo skoková klávesa = rychlý restart", font_sm, MUTED, 255)
+        else:
+            screen.fill(BG)
+            draw_text("DINO RUN" if view == "menu" else "OPTIONS", font_big, GREEN, 85)
+            if view == "menu":
+                draw_text("Klikni na pole a zadej jméno hráče", font_sm, MUTED, 130)
+                pygame.draw.rect(screen, PANEL, name_box, border_radius=6)
+                pygame.draw.rect(screen, GREEN if typing else BORDER, name_box, 2, border_radius=6)
+                cur = "|" if typing and (pygame.time.get_ticks() // 450) % 2 == 0 else ""
+                screen.blit(font_mid.render(player_name + cur, True, WHITE), (name_box.x + 12, name_box.y + 8))
+                draw_text(status_msg, font_sm, status_col, 244)
+            else:
+                draw_text(f"Klávesa pro skok: [ {KEYS[key_idx][1]} ]", font_mid, WHITE, 155)
+                draw_text(f"Štítek hry: [ {TAGS[tag_idx]} ]", font_mid, WHITE, 192)
+                draw_text(status_msg, font_sm, status_col, 224)
 
-        if current_view == "game":
-            update_game(dt_ms)
-
-        screen.fill(BG_COLOR)
-
-        if current_view == "menu":
-            render_menu(mouse_pos)
-        elif current_view == "options":
-            render_options(mouse_pos)
-        elif current_view == "game":
-            render_game()
-        elif current_view == "game_over":
-            render_game_over(mouse_pos)
-
+        for btn in buttons.get(view, []):
+            btn.draw(mouse)
         pygame.display.flip()
-
-    pygame.quit()
-    sys.exit()
 
 
 if __name__ == "__main__":

@@ -8,10 +8,13 @@ Zajišťuje:
 """
 
 import os
+import sys
+
+sys.dont_write_bytecode = True  # Nevytváří složku __pycache__ ani soubory .pyc
+
 from pathlib import Path
 import secrets
 import sqlite3
-import sys
 
 from flask import Flask, flash, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
