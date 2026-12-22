@@ -1,8 +1,8 @@
 # ER diagram databáze Dino Run (SQLite 3)
 
-Následující ER diagram odpovídá skriptu [schema.sql](schema.sql). Vizuální verze v SVG je uložena v [er_diagram.svg](er_diagram.svg).
+Následující ER diagram odpovídá skriptu [schema.sql](schema.sql). Vizuální verze v png je uložena v [ER_diagram.png](ER_diagram.png).
 
-![ER diagram databáze Dino Run](er_diagram.svg)
+![ER diagram databáze Dino Run](ER_diagram.png)
 
 ```mermaid
 erDiagram
