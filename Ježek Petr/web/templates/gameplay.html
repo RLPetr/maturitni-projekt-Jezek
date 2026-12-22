@@ -4,36 +4,97 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dino Run - Ovládací panel</title>
-    <link rel="stylesheet" href="../static/style.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
     <nav>
-        <a href="index.html">O hře</a>
-        <a href="stats.html">Žebříčky</a>
-        <a href="gameplay.html">Ovládací panel</a>
-        <a href="login.html">Přihlášení / Registrace</a>
+        <a href="{{ url_for('index') }}">O hře</a>
+        <a href="{{ url_for('stats') }}">Žebříčky</a>
+        <a href="{{ url_for('gameplay') }}">Ovládací panel</a>
+        {% if current_user %}
+            <a href="{{ url_for('logout') }}">Odhlásit se</a>
+            <span class="nav-user">({{ current_user['jmeno'] }})</span>
+        {% else %}
+            <a href="{{ url_for('login') }}">Přihlášení / Registrace</a>
+        {% endif %}
     </nav>
     <div class="container">
         <h2>Ovládací panel hráče</h2>
-        <p>Nastavte si herní profil a mapování kláves pro hru.</p>
 
-        <form onsubmit="event.preventDefault(); alert('Nastavení kláves uloženo!');">
-            <label for="key_binds">Klávesové zkratky (Key Binds):</label>
-            <select name="key_binds" id="key_binds">
-                <option value="SPACE">Mezerník (Skok)</option>
-                <option value="UP_ARROW">Šipka nahoru (Skok)</option>
-                <option value="W">Klávesa W (Skok)</option>
-            </select>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="{{ 'success' if category == 'success' else 'alert' }}">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
 
-            <label for="tag">Přiřadit štítek (Tag):</label>
-            <select name="tag" id="tag">
-                <option value="Speedrun">Speedrun</option>
-                <option value="Hardcore">Hardcore</option>
-                <option value="Casual">Casual</option>
-            </select>
+        {% if not current_user %}
+            <p>Pro úpravu nastavení ovládání a přiřazování štítků ke svým hrám se nejprve přihlaste.</p>
+            <a class="btn-link" href="{{ url_for('login') }}">Přihlásit se / Registrovat</a>
+        {% else %}
+            <p>Přihlášený profil: <strong>{{ current_user['jmeno'] }}</strong>. Zvolená klávesa se uloží do databáze a hra si ji načte po spuštění.</p>
 
-            <input type="submit" value="Uložit nastavení">
-        </form>
+            <form method="post" action="{{ url_for('gameplay') }}">
+                <input type="hidden" name="form_type" value="settings">
+                <label for="key_binds">Klávesa pro skok (Key Binds):</label>
+                <select name="key_binds" id="key_binds">
+                    <option value="SPACE" {% if current_user['key_binds'] == 'SPACE' %}selected{% endif %}>Mezerník (SPACE)</option>
+                    <option value="UP_ARROW" {% if current_user['key_binds'] == 'UP_ARROW' %}selected{% endif %}>Šipka nahoru (UP_ARROW)</option>
+                    <option value="W" {% if current_user['key_binds'] == 'W' %}selected{% endif %}>Klávesa W</option>
+                </select>
+                <input type="submit" value="Uložit nastavení">
+            </form>
+
+            <hr class="section-divider">
+
+            <h2>Přiřadit štítek ke své hře</h2>
+            {% if player_games %}
+                <form method="post" action="{{ url_for('gameplay') }}">
+                    <input type="hidden" name="form_type" value="add_tag">
+                    <label for="hra_id">Vyberte hru:</label>
+                    <select name="hra_id" id="hra_id">
+                        {% for game in player_games %}
+                            <option value="{{ game['hra_id'] }}">
+                                #{{ game['hra_id'] }} — skóre {{ game['skore'] }} ({{ game['cas_s'] }} s) [{{ game['stitky'] }}]
+                            </option>
+                        {% endfor %}
+                    </select>
+
+                    <label for="tag">Štítek (Tag):</label>
+                    <select name="tag" id="tag">
+                        {% for t in tags %}
+                            <option value="{{ t['nazev'] }}">{{ t['nazev'] }}</option>
+                        {% endfor %}
+                    </select>
+
+                    <input type="submit" value="Přidat štítek">
+                </form>
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Skóre</th>
+                            <th>Čas (s)</th>
+                            <th>Štítky</th>
+                            <th>Datum</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for game in player_games %}
+                            <tr>
+                                <td>{{ game['hra_id'] }}</td>
+                                <td>{{ game['skore'] }}</td>
+                                <td>{{ game['cas_s'] }}</td>
+                                <td>{{ game['stitky'] }}</td>
+                                <td>{{ game['datum'] }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p class="muted">Zatím nemáte žádnou uloženou hru. Spusťte <code>python src/main.py</code>, zadejte jméno <strong>{{ current_user['jmeno'] }}</strong> a odehrajte kolo!</p>
+            {% endif %}
+        {% endif %}
     </div>
 </body>
 </html>

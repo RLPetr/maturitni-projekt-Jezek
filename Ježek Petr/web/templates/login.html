@@ -4,30 +4,49 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dino Run - Přihlášení</title>
-    <link rel="stylesheet" href="../static/style.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
     <nav>
-        <a href="index.html">O hře</a>
-        <a href="stats.html">Žebříčky</a>
-        <a href="gameplay.html">Ovládací panel</a>
-        <a href="login.html">Přihlášení / Registrace</a>
+        <a href="{{ url_for('index') }}">O hře</a>
+        <a href="{{ url_for('stats') }}">Žebříčky</a>
+        <a href="{{ url_for('gameplay') }}">Ovládací panel</a>
+        {% if current_user %}
+            <a href="{{ url_for('logout') }}">Odhlásit se</a>
+            <span class="nav-user">({{ current_user['jmeno'] }})</span>
+        {% else %}
+            <a href="{{ url_for('login') }}">Přihlášení / Registrace</a>
+        {% endif %}
     </nav>
     <div class="container">
         <h2>Přihlášení / Registrace</h2>
 
-        <form onsubmit="event.preventDefault(); alert('Úspěšně přihlášeno!'); window.location.href='index.html';">
-            <label for="username">Uživatelské jméno:</label>
-            <input type="text" id="username" name="username" placeholder="Zadejte jméno" required>
-            
-            <label for="password">Heslo:</label>
-            <input type="password" id="password" name="password" placeholder="Zadejte heslo" required>
-            
-            <div style="margin-top: 15px;">
-                <input type="submit" value="Přihlásit se">
-                <button type="button" onclick="alert('Účet zaregistrován!');" style="background-color: #337ab7; margin-left: 10px;">Registrovat nový účet</button>
-            </div>
-        </form>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="{{ 'success' if category == 'success' else 'alert' }}">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
+
+        {% if current_user %}
+            <p>Jste přihlášen jako <strong>{{ current_user['jmeno'] }}</strong>.</p>
+            <a class="btn-link" href="{{ url_for('gameplay') }}">Přejít do ovládacího panelu</a>
+        {% else %}
+            <form method="post" action="{{ url_for('login') }}">
+                <label for="username">Uživatelské jméno:</label>
+                <input type="text" id="username" name="username" maxlength="24" value="{{ username or '' }}" placeholder="Zadejte jméno" required>
+
+                <label for="password">Heslo:</label>
+                <input type="password" id="password" name="password" placeholder="Zadejte heslo (registrace: min. 4 znaky)" required>
+
+                <div style="margin-top: 15px;">
+                    <button type="submit" name="action" value="login">Přihlásit se</button>
+                    <button type="submit" name="action" value="register" class="btn-secondary">Registrovat nový účet</button>
+                </div>
+            </form>
+            <p class="muted" style="margin-top: 20px;">
+                Pozn.: Vzorové účty z <code>data.sql</code> (<code>dino_master</code>, <code>speedy</code>, <code>tester</code>, <code>petr</code>) mají pouze zástupné demo hashe. Pro přihlášení na web si zaregistrujte vlastní účet.
+            </p>
+        {% endif %}
     </div>
 </body>
 </html>

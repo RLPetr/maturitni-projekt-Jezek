@@ -1,21 +1,26 @@
 # Technická dokumentace projektu
 
 ## Účel projektu
-Účelem tohoto maturitního projektu je vytvoření modifikované síťové podoby klasické arkády Dino Run, která v reálném čase asynchronně komunikuje přes databázový most SQLite s webovou aplikací.
+Účelem tohoto maturitního projektu je vytvoření hry **Dino Run** propojené přes sdílenou relační databázi **SQLite 3** s webovou aplikací pro registraci hráčů, nastavení ovládání a zobrazování výsledků.
 
 ## Použité technologie
-- **Hra:** Python 3.x, framework Pygame 2.x
-- **Web:** PHP 8.x (čisté procedurální skripty bez externích frameworků), HTML5, CSS3
-- **Databáze:** SQLite 3 (zajišťuje nulové nároky na konfiguraci serveru ve školní učebně VT6)
+- **Hra:** Python 3.x, Pygame 2.x
+- **Web:** Python 3.x, Flask 3.x, HTML5, CSS3 (bez CSS frameworků)
+- **Databáze:** SQLite 3 (sdílený soubor `databaze/dino_run.db`, bez nutnosti běžícího DB serveru ve VT6)
 - **Verzování:** Git
 
 ## Struktura projektu
-- `/databaze` - SQL inicializační schémata a DML data.
-- `/docs` - Uživatelské a technické textové podklady.
-- `/src` - Zdrojové kódy hry v Pythonu a jednotkové testy.
-- `/web` - Webové rozhraní a stylové šablony.
+- `/databaze` – SQL skripty (`schema.sql`, `data.sql`, `dotazy.sql`) a podsložka `diagram/` (`ER_diagram.png`, `er_diagram.md`).
+- `/docs` – uživatelská a technická dokumentace.
+- `/src` – sdílená databázová vrstva (`db.py`) a zdrojový kód hry (`main.py`).
+- `/web` – Flask aplikace (`app.py`), šablony (`templates/*.html`) a styl (`static/style.css`).
+- `requirements.txt` – seznam Python závislostí (`pygame`, `flask`).
 
 ## Spuštění a závislosti
-1. V terminálu nainstalujte závislost hry: `pip install pygame`
+1. Nainstalujte závislosti: `pip install -r requirements.txt`
 2. Spusťte hru: `python src/main.py`
-3. Pro spuštění webu v učebně VT6 využijte integrovaný PHP server příkazem: `php -S localhost:8000 -t web/` a otevřete prohlížeč na adrese `http://localhost:8000`
+3. Spusťte webovou aplikaci: `python web/app.py` a otevřete `http://127.0.0.1:5000`
+
+## Omezení
+- Lokální SQLite soubor je určen pro single-PC demonstraci (např. ve školní učebně VT6); při současném zápisu více instancí se spoléhá na výchozí zamykání SQLite.
+- Ukázkové záznamy v `data.sql` obsahují zástupné hashe hesel, které nelze použít pro přihlášení na webu (je nutné se zaregistrovat).

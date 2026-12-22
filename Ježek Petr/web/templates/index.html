@@ -4,31 +4,43 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dino Run - O hře</title>
-    <link rel="stylesheet" href="../static/style.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
     <nav>
-        <a href="index.html">O hře</a>
-        <a href="stats.html">Žebříčky</a>
-        <a href="gameplay.html">Ovládací panel</a>
-        <a href="login.html">Přihlášení / Registrace</a>
+        <a href="{{ url_for('index') }}">O hře</a>
+        <a href="{{ url_for('stats') }}">Žebříčky</a>
+        <a href="{{ url_for('gameplay') }}">Ovládací panel</a>
+        {% if current_user %}
+            <a href="{{ url_for('logout') }}">Odhlásit se</a>
+            <span class="nav-user">({{ current_user['jmeno'] }})</span>
+        {% else %}
+            <a href="{{ url_for('login') }}">Přihlášení / Registrace</a>
+        {% endif %}
     </nav>
     <div class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="{{ 'success' if category == 'success' else 'alert' }}">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
+
         <h1>Dino Run</h1>
-        <p>Vítejte na oficiální stránce maturitního projektu. Hra je moderní dynamickou arkádou inspirovanou klasickým běžícím dinosaurem.</p>
-        
+        <p>Vítejte na oficiální stránce maturitního projektu. Hra je dynamickou retro arkádou inspirovanou klasickým běžícím dinosaurem.</p>
+
         <h2>Pravidla hry</h2>
         <ul>
-            <li>Hrdina běží automaticky vpřed.</li>
-            <li>Stiskem <strong>MEZERNÍKU</strong> skáčete přes blížící se překážky.</li>
-            <li>Vyhýbejte se nástrahám a překonávejte vlastní rekordy v délce běhu a dosaženém skóre.</li>
+            <li>Dinosaurus běží automaticky vpřed a rychlost se se skóre postupně zvyšuje.</li>
+            <li>Zvolenou klávesou (výchozí <strong>MEZERNÍK</strong>, případně <strong>ŠIPKA NAHORU</strong> nebo <strong>W</strong>) skáčete přes kaktusy.</li>
+            <li>Po nárazu hra končí a výsledek se automaticky uloží do sdílené databáze SQLite pod vaším hráčským jménem.</li>
+            <li>Pomocí klávesy <strong>R</strong> nebo skokové klávesy můžete hru okamžitě restartovat.</li>
         </ul>
 
-        <h2>Nastavení kláves</h2>
-        <p>V ovládacím panelu si můžete nastavit vlastní rozložení kláves pro ovládání hry.</p>
+        <h2>Nastavení a propojení</h2>
+        <p>Po přihlášení si v ovládacím panelu můžete změnit klávesu skoku (hra si ji při startu načte z databáze) a přiřazovat svým hrám štítky.</p>
 
         <h2>O projektu</h2>
-        <p>Tento projekt vznikl jako samostatná maturitní práce propojující herní aplikaci, databázi a přehledné webové rozhraní.</p>
+        <p>Projekt vytvořil <strong>Petr Ježek</strong> jako samostatnou maturitní práci propojující desktopovou hru (Python + Pygame), webovou aplikaci (Flask + HTML5/CSS3) a relační databázi (SQLite 3).</p>
     </div>
 </body>
 </html>

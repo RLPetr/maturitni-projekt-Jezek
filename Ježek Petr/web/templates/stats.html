@@ -4,17 +4,40 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dino Run - Žebříčky a statistiky</title>
-    <link rel="stylesheet" href="../static/style.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
     <nav>
-        <a href="index.html">O hře</a>
-        <a href="stats.html">Žebříčky</a>
-        <a href="gameplay.html">Ovládací panel</a>
-        <a href="login.html">Přihlášení / Registrace</a>
+        <a href="{{ url_for('index') }}">O hře</a>
+        <a href="{{ url_for('stats') }}">Žebříčky</a>
+        <a href="{{ url_for('gameplay') }}">Ovládací panel</a>
+        {% if current_user %}
+            <a href="{{ url_for('logout') }}">Odhlásit se</a>
+            <span class="nav-user">({{ current_user['jmeno'] }})</span>
+        {% else %}
+            <a href="{{ url_for('login') }}">Přihlášení / Registrace</a>
+        {% endif %}
     </nav>
     <div class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="{{ 'success' if category == 'success' else 'alert' }}">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
+
         <h2>TOP 10 Nejlepších běžců</h2>
+
+        <form method="get" action="{{ url_for('stats') }}" class="filter-bar">
+            <input type="text" name="search" value="{{ search }}" placeholder="Hledat hráče (LIKE)...">
+            <select name="tag">
+                <option value="">Všechny štítky</option>
+                {% for t in tags %}
+                    <option value="{{ t['nazev'] }}" {% if selected_tag == t['nazev'] %}selected{% endif %}>{{ t['nazev'] }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit">Filtrovat</button>
+        </form>
+
         <table>
             <thead>
                 <tr>
@@ -22,27 +45,49 @@
                     <th>Hráč</th>
                     <th>Skóre</th>
                     <th>Čas (s)</th>
+                    <th>Štítky</th>
+                    <th>Datum</th>
                 </tr>
             </thead>
             <tbody>
+                {% for row in scores %}
+                    <tr>
+                        <td>{{ loop.index }}.</td>
+                        <td>{{ row['hrac'] }}</td>
+                        <td>{{ row['skore'] }}</td>
+                        <td>{{ row['cas_s'] }}</td>
+                        <td>{{ row['stitky'] }}</td>
+                        <td>{{ row['datum'] }}</td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="6" class="muted">Zadanému filtru neodpovídají žádné hry.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <h2>Souhrn podle hráčů</h2>
+        <table>
+            <thead>
                 <tr>
-                    <td>1.</td>
-                    <td>dino_master</td>
-                    <td>1250</td>
-                    <td>145</td>
+                    <th>Hráč</th>
+                    <th>Počet her</th>
+                    <th>Nejlepší skóre</th>
+                    <th>Průměrné skóre</th>
+                    <th>Celkový čas (s)</th>
                 </tr>
-                <tr>
-                    <td>2.</td>
-                    <td>speedy</td>
-                    <td>980</td>
-                    <td>112</td>
-                </tr>
-                <tr>
-                    <td>3.</td>
-                    <td>tester</td>
-                    <td>450</td>
-                    <td>58</td>
-                </tr>
+            </thead>
+            <tbody>
+                {% for row in summary %}
+                    <tr>
+                        <td>{{ row['hrac'] }}</td>
+                        <td>{{ row['pocet_her'] }}</td>
+                        <td>{{ row['nejlepsi_skore'] }}</td>
+                        <td>{{ row['prumerne_skore'] }}</td>
+                        <td>{{ row['celkovy_cas_s'] }}</td>
+                    </tr>
+                {% endfor %}
             </tbody>
         </table>
 
@@ -55,18 +100,12 @@
                 </tr>
             </thead>
             <tbody>
-                <tr>
-                    <td>1</td>
-                    <td>Hardcore</td>
-                </tr>
-                <tr>
-                    <td>2</td>
-                    <td>Speedrun</td>
-                </tr>
-                <tr>
-                    <td>3</td>
-                    <td>Casual</td>
-                </tr>
+                {% for t in tags %}
+                    <tr>
+                        <td>{{ t['id'] }}</td>
+                        <td>{{ t['nazev'] }}</td>
+                    </tr>
+                {% endfor %}
             </tbody>
         </table>
     </div>

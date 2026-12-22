@@ -1,0 +1,5 @@
+{
+    "files.exclude": {
+        "**/databaze/dino_run.db": true
+    }
+}
