@@ -10,6 +10,14 @@ def test_pripojeni_k_databazi():
 
 
 def test_vytvoreni_uzivatele():
+    spojeni = pripoj_db()
+    spojeni.execute(
+        'DELETE FROM "user" WHERE jmeno = ?',
+        ("testovaci_hrac",)
+    )
+    spojeni.commit()
+    spojeni.close()
+
     vysledek = vytvor_uzivatele("testovaci_hrac", "test_hash")
 
     assert vysledek is True

@@ -2,6 +2,7 @@
 import sqlite3
 from pathlib import Path
 
+
 DB_CESTA = Path(__file__).resolve().parent.parent / "databaze" / "dino_run.db"
 SCHEMA_CESTA = DB_CESTA.parent / "schema.sql"
 
@@ -16,12 +17,10 @@ def pripoj_db():
 
 def inicializuj_db():
     """Vytvori tabulky podle SQL schema souboru."""
-
     if not SCHEMA_CESTA.exists():
         raise FileNotFoundError("Soubor schema.sql nebyl nalezen.")
 
     sql = SCHEMA_CESTA.read_text(encoding="utf-8")
-
     spojeni = pripoj_db()
 
     try:
@@ -32,7 +31,6 @@ def inicializuj_db():
 
 def vytvor_uzivatele(jmeno, heslo_hash):
     """Vytvori noveho uzivatele v databazi."""
-
     spojeni = pripoj_db()
 
     try:
@@ -43,7 +41,8 @@ def vytvor_uzivatele(jmeno, heslo_hash):
         spojeni.commit()
         return True
 
-    except sqlite3.IntegrityError:
+    except sqlite3.IntegrityError as chyba:
+        print("Chyba SQLite:", chyba)
         return False
 
     finally:
@@ -52,7 +51,6 @@ def vytvor_uzivatele(jmeno, heslo_hash):
 
 def najdi_uzivatele(jmeno):
     """Vyhleda uzivatele podle jmena."""
-
     spojeni = pripoj_db()
 
     try:
@@ -69,7 +67,6 @@ def najdi_uzivatele(jmeno):
 
 def uloz_vysledek(user_id, score, cas):
     """Ulozi vysledek hry do databaze."""
-
     spojeni = pripoj_db()
 
     try:
@@ -80,7 +77,6 @@ def uloz_vysledek(user_id, score, cas):
             """,
             (user_id, score, cas)
         )
-
         spojeni.commit()
         return True
 
@@ -93,7 +89,6 @@ def uloz_vysledek(user_id, score, cas):
 
 def nacti_vysledky(user_id):
     """Nacte vsechny vysledky konkretniho uzivatele."""
-
     spojeni = pripoj_db()
 
     try:
