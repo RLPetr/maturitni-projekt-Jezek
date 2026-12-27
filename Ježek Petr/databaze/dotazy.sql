@@ -47,3 +47,16 @@ WHERE id = 1;
 -- 7. DELETE: smazani konkretniho tagu
 DELETE FROM tag
 WHERE id = 1;
+
+-- 8. GROUP BY: pocet odehranych her jednotlivych uzivatelu
+SELECT
+    "user".jmeno,
+    COUNT(hra.id) AS pocet_her
+FROM "user"
+LEFT JOIN hra ON "user".id = hra.user_id
+GROUP BY "user".id, "user".jmeno;
+
+-- 9. LIKE: vyhledani uzivatele podle casti jmena
+SELECT *
+FROM "user"
+WHERE jmeno LIKE '%test%';
