@@ -1,0 +1,36 @@
+# Python - docasne soubory
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Virtualni prostredi
+.venv/
+venv/
+env/
+
+# Automatizovane testy
+.pytest_cache/
+.coverage
+htmlcov/
+testovaci_dino_run.db
+
+# Nastaveni editoru
+.vscode/
+.idea/
+
+# Systemove soubory
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Citlive udaje
+.env
+
+# Docasne databazove soubory
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Logy
+*.log
