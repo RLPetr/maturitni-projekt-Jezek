@@ -1,127 +1,55 @@
-/* Jednotný retro-herní styl webu */
+/* Zakladni vzhled stranky */
 body {
-    background-color: #1a1a1a;
-    color: #e0e0e0;
-    font-family: 'Courier New', Courier, monospace;
     margin: 0;
-    padding: 0;
+    font-family: Arial, sans-serif;
+    background-color: #eee3cc;
+    color: #292c29;
 }
+
+/* Navigacni lista */
 nav {
-    background-color: #333;
-    padding: 15px;
-    text-align: center;
+    background-color: #292c29;
+    color: #eee3cc;
+    display: flex;
+    align-items: center;
+    gap: 25px;
+    padding: 15px 30px;
 }
+
+/* Navigacni odkazy */
 nav a {
-    color: #fff;
+    color: #eee3cc;
     text-decoration: none;
-    margin: 0 15px;
-    font-weight: bold;
 }
+
+/* Zmena barvy pri najeti mysi */
 nav a:hover {
-    color: #5cb85c;
+    color: #b9dbe8;
 }
-.nav-user {
-    color: #5cb85c;
-    margin-left: 15px;
-    font-size: 0.9em;
-}
-.container {
-    max-width: 850px;
+
+main {
+    max-width: 1100px;
     margin: 30px auto;
     padding: 20px;
-    background-color: #222;
-    border: 2px solid #444;
-    border-radius: 5px;
 }
-h1, h2 {
-    color: #5cb85c;
+
+section {
+    background-color: #faf6ec;
+    padding: 20px;
+    margin-bottom: 20px;
+    border-radius: 10px;
 }
-table {
-    width: 100%;
-    border-collapse: collapse;
-    margin-top: 15px;
+
+footer {
+    background-color: #292c29;
+    color: #eee3cc;
+    text-align: center;
+    padding: 20px;
 }
-table, th, td {
-    border: 1px solid #444;
-}
-th, td {
-    padding: 10px;
-    text-align: left;
-}
-th {
-    background-color: #333;
-}
-input[type="text"], input[type="password"], select {
-    width: 100%;
-    padding: 10px;
-    margin: 10px 0;
-    background-color: #333;
-    color: #fff;
-    border: 1px solid #555;
-    box-sizing: border-box;
-    font-family: inherit;
-}
-input[type="submit"], button {
-    background-color: #5cb85c;
-    color: white;
-    padding: 10px 20px;
-    border: none;
-    cursor: pointer;
-    font-weight: bold;
-    font-family: inherit;
-}
-input[type="submit"]:hover, button:hover {
-    background-color: #4cae4c;
-}
-.btn-secondary {
-    background-color: #337ab7;
-    margin-left: 10px;
-}
-.btn-secondary:hover {
-    background-color: #286090;
-}
-.btn-link {
-    display: inline-block;
-    background-color: #5cb85c;
-    color: #fff;
-    padding: 10px 18px;
-    text-decoration: none;
-    font-weight: bold;
-    margin-top: 10px;
-}
-.btn-link:hover {
-    background-color: #4cae4c;
-}
-.alert {
-    padding: 10px;
-    background-color: #f44336;
-    color: white;
-    margin-bottom: 15px;
-}
-.success {
-    padding: 10px;
-    background-color: #4CAF50;
-    color: white;
-    margin-bottom: 15px;
-}
-.filter-bar {
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
-    align-items: center;
-    margin-bottom: 15px;
-}
-.filter-bar input[type="text"],
-.filter-bar select {
-    flex: 1 1 200px;
-    margin: 0;
-}
-.muted {
-    color: #aaa;
-    font-size: 0.92em;
-}
-.section-divider {
-    border: none;
-    border-top: 1px solid #444;
-    margin: 25px 0;
+
+/* Vzhled obrazku */
+img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 10px;
 }
