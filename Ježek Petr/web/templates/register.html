@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="cs">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registrace - Dino Run</title>
+    <link rel="stylesheet" href="../static/style.css">
+</head>
+
+<body>
+
+    <!-- Navigacni lista -->
+    <header>
+        <nav>
+            <h1>DINO RUN</h1>
+            <a href="index.html">Úvod</a>
+            <a href="vysledky.php">Výsledky</a>
+            <a href="login.html">Přihlášení</a>
+            <a href="register.html">Registrace</a>
+        </nav>
+    </header>
+
+    <!-- Registracni formular -->
+    <main>
+        <section>
+            <h1>Registrace</h1>
+
+            <form action="/register" method="POST">
+                <label>Uživatelské jméno</label>
+                <input type="text" name="username" required>
+
+                <label>Heslo</label>
+                <input type="password" name="password" required>
+
+                <label>Potvrzení hesla</label>
+                <input type="password" name="confirm_password" required>
+
+                <button type="submit">Zaregistrovat se</button>
+            </form>
+        </section>
+    </main>
+
+    <!-- Paticka stranky -->
+    <footer>
+        <p>© 2026 Dino Run – Maturitní projekt</p>
+    </footer>
+
+</body>
+</html>

@@ -1,9 +1,13 @@
+
 /* Zakladni vzhled stranky */
 body {
     margin: 0;
     font-family: Arial, sans-serif;
     background-color: #eee3cc;
     color: #292c29;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
 }
 
 /* Navigacni lista */
@@ -27,10 +31,14 @@ nav a:hover {
     color: #b9dbe8;
 }
 
+/* Hlavni obsah stranky */
 main {
     max-width: 1100px;
     margin: 30px auto;
     padding: 20px;
+    flex: 1;
+    width: 100%;
+    box-sizing: border-box;
 }
 
 section {
@@ -52,4 +60,46 @@ img {
     max-width: 100%;
     height: auto;
     border-radius: 10px;
+}
+
+form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: 400px;
+    margin: 0 auto;
+}
+
+input {
+    font-size: 16px;
+    padding: 12px;
+    border: 1px solid #aaa;
+    border-radius: 5px;
+}
+
+button {
+    font-size: 16px;
+    padding: 12px;
+    background-color: #3c6543;
+    color: #eee3cc;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+/* Vzhled tabulky vysledku */
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th {
+    background-color: #3c6543;
+    color: #eee3cc;
+}
+
+td, th {
+    padding: 12px;
+    border: 1px solid #aaa;
+    text-align: left;
 }
