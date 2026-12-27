@@ -7,9 +7,9 @@ DB_CESTA = Path(__file__).resolve().parent.parent / "databaze" / "dino_run.db"
 SCHEMA_CESTA = DB_CESTA.parent / "schema.sql"
 
 
-def pripoj_db():
+def pripoj_db(cesta=DB_CESTA):
     """Vytvori pripojeni k SQLite databazi."""
-    spojeni = sqlite3.connect(DB_CESTA)
+    spojeni = sqlite3.connect(cesta)
     spojeni.row_factory = sqlite3.Row
     spojeni.execute("PRAGMA foreign_keys = ON")
     return spojeni
@@ -29,9 +29,9 @@ def inicializuj_db():
         spojeni.close()
 
 
-def vytvor_uzivatele(jmeno, heslo_hash):
+def vytvor_uzivatele(jmeno, heslo_hash, cesta=DB_CESTA):
     """Vytvori noveho uzivatele v databazi."""
-    spojeni = pripoj_db()
+    spojeni = pripoj_db(cesta)
 
     try:
         spojeni.execute(
@@ -49,9 +49,9 @@ def vytvor_uzivatele(jmeno, heslo_hash):
         spojeni.close()
 
 
-def najdi_uzivatele(jmeno):
+def najdi_uzivatele(jmeno, cesta=DB_CESTA):
     """Vyhleda uzivatele podle jmena."""
-    spojeni = pripoj_db()
+    spojeni = pripoj_db(cesta)
 
     try:
         uzivatel = spojeni.execute(
@@ -65,9 +65,9 @@ def najdi_uzivatele(jmeno):
         spojeni.close()
 
 
-def uloz_vysledek(user_id, score, cas):
+def uloz_vysledek(user_id, score, cas, cesta=DB_CESTA):
     """Ulozi vysledek hry do databaze."""
-    spojeni = pripoj_db()
+    spojeni = pripoj_db(cesta)
 
     try:
         spojeni.execute(
@@ -87,9 +87,9 @@ def uloz_vysledek(user_id, score, cas):
         spojeni.close()
 
 
-def nacti_vysledky(user_id):
+def nacti_vysledky(user_id, cesta=DB_CESTA):
     """Nacte vsechny vysledky konkretniho uzivatele."""
-    spojeni = pripoj_db()
+    spojeni = pripoj_db(cesta)
 
     try:
         vysledky = spojeni.execute(
