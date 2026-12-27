@@ -103,3 +103,10 @@ td, th {
     border: 1px solid #aaa;
     text-align: left;
 }
+
+/* Velikost vyvojovych diagramu */
+.diagram {
+    width: 500px;
+    max-width: 100%;
+    height: auto;
+}
