@@ -2,7 +2,7 @@
 import pygame
 import os
 
-from nastaveni import (
+from .nastaveni import (
     VYSKA, CESTA_OBRAZKY,
     OBRAZKY_DINOSAURA, VELIKOST_DINOSAURA,
     RYCHLOST_ANIMACE, VYSKA_ZEME

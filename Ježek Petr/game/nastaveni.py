@@ -24,4 +24,4 @@ VELIKOST_KAKTUSU = (40, 60)
 
 # Zeme
 OBRAZEK_ZEME = "pozadi.png"
-VYSKA_ZEME = 60
+VYSKA_ZEME = 135

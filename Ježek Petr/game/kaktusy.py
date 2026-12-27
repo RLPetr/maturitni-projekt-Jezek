@@ -1,11 +1,11 @@
-
 import pygame
 import os
 import random
 
-from nastaveni import (
+from .nastaveni import (
     SIRKA, VYSKA, CESTA_OBRAZKY,
-    OBRAZKY_KAKTUSU, VELIKOST_KAKTUSU
+    OBRAZKY_KAKTUSU, VELIKOST_KAKTUSU,
+    VYSKA_ZEME
 )
 
 
@@ -24,7 +24,7 @@ class Kaktusy:
     def obnov(self):
         self.obrazek = random.choice(self.obrazky)
         self.x = SIRKA + 50
-        self.y = VYSKA - 60 - VELIKOST_KAKTUSU[1]
+        self.y = VYSKA - VYSKA_ZEME - VELIKOST_KAKTUSU[1]
 
     def aktualizuj(self, rychlost):
         self.x -= rychlost

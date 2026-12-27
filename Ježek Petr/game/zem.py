@@ -1,7 +1,7 @@
 
 import pygame
 import os
-from nastaveni import SIRKA, VYSKA, CESTA_OBRAZKY, OBRAZEK_ZEME, VYSKA_ZEME
+from .nastaveni import SIRKA, VYSKA, CESTA_OBRAZKY, OBRAZEK_ZEME, VYSKA_ZEME
 
 
 class Zem:
