@@ -7,6 +7,7 @@ from .hrac import Hrac
 from .kaktusy import Kaktusy
 from .zem import Zem
 from .prihlaseni import prihlaseni
+from src.db import uloz_vysledek
 
 
 def spust_hru():
@@ -42,6 +43,7 @@ def spust_hru():
     stav = "menu"
     skore = 0
     rychlost = 5
+    cas_hry = 0
 
     bezi = True
 
@@ -66,6 +68,7 @@ def spust_hru():
                     kaktus = Kaktusy()
                     skore = 0
                     rychlost = 5
+                    cas_hry = 0
                     stav = "hra"
 
         # Vykresleni pozadi
@@ -77,6 +80,8 @@ def spust_hru():
 
         # Prubeh hry
         elif stav == "hra":
+            cas_hry += cas
+
             hrac.aktualizuj(cas)
             kaktus.aktualizuj(rychlost)
             # zem.aktualizuj()
@@ -87,6 +92,13 @@ def spust_hru():
             # Kontrola kolize
             if kaktus.kolize(hrac):
                 stav = "konec"
+
+                # Ulozeni vysledku do databaze
+                uloz_vysledek(
+                    user_id,
+                    skore // 10,
+                    cas_hry // 1000
+                )
 
             # Vykresleni hernich objektu
             hrac.vykresli(obrazovka)
