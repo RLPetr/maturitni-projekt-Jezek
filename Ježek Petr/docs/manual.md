@@ -1,158 +1,254 @@
-# Uživatelský manuál -- Dino Run
-
-> **Stav dokumentu:** pracovní verze. Doplňte údaje označené hranatými
-> závorkami až po dokončení a otestování hry a webové části. Manuál
-> nesmí popisovat jako hotové funkce, které ještě nejsou implementované.
+# Uživatelský manuál – Dino Run
 
 ## 1. O projektu
 
-Dino Run je projekt, jehož hlavní částí je jednoduchá běžecká hra
-vytvořená v jazyce Python s knihovnou Pygame. Hráč ovládá dinosaura,
-vyhýbá se překážkám a snaží se dosáhnout co nejvyššího skóre.
+Dino Run je jednoduchá počítačová hra vytvořená v programovacím jazyce Python s využitím knihovny Pygame.
 
-Projekt dále obsahuje databázi SQLite pro ukládání uživatelů, nastavení,
-herních výsledků a tagů. Součástí projektu je také webová prezentace,
-která má poskytovat informace o hře a zobrazovat herní výsledky.
+Hráč ovládá dinosaura, přeskakuje překážky a snaží se dosáhnout co nejvyššího skóre. Obtížnost hry se postupně zvyšuje.
 
-**Poznámka:** Konkrétní funkce přihlášení, registrace, ukládání výsledků
-a webového zobrazení popisujte jako dostupné až poté, co budou skutečně
-dokončené a otestované.
+Součástí projektu je také webová aplikace, která umožňuje registraci, přihlášení, zobrazení herních výsledků a získání informací o hře.
+
+Herní a webová část využívají společnou databázi SQLite.
 
 ## 2. Požadavky
 
--   Počítač s operačním systémem \[doplňte ověřený operační systém\].
--   Nainstalovaný Python \[doplňte ověřenou verzi\].
--   Nainstalovaná knihovna Pygame.
--   Databáze SQLite.
--   Pro webovou část \[doplňte požadovaný způsob spuštění a serverové
-    prostředí, pokud je použito\].
+Pro správné fungování projektu je potřeba:
+
+- Počítač s operačním systémem Windows.
+- Python 3, ověřená verze 3.10.11.
+- Pygame 2.6.1.
+- bcrypt 5.1.0.
+- PHP s podporou SQLite, ověřená verze 8.6.1.
+- Webový prohlížeč.
+- Kompletní složka projektu.
+
+Potřebné Python knihovny jsou uvedeny v souboru `requirements.txt`.
 
 ## 3. Instalace a spuštění
 
-1.  Stáhněte nebo naklonujte projekt z gitového úložiště.
+### 3.1 Příprava projektu
 
-2.  Otevřete složku projektu ve vývojovém prostředí nebo terminálu.
+1. Stáhněte nebo naklonujte projekt z GitHubu.
+2. Otevřete hlavní složku projektu.
+3. Otevřete terminál.
+4. Nainstalujte potřebné knihovny příkazem:
 
-3.  Nainstalujte závislosti uvedené v souboru `requirements.txt`:
+```bash
+python -m pip install -r requirements.txt
+```
 
-    ``` bash
-    pip install -r requirements.txt
-    ```
+Databázový soubor je součástí projektu, proto není při běžném spuštění nutné vytvářet novou databázi.
 
-4.  \[Doplňte přesný příkaz pro vytvoření nebo inicializaci databáze.\]
+### 3.2 Spuštění webové aplikace
 
-5.  Spusťte hru příkazem:
+V hlavní složce projektu spusťte PHP server příkazem:
 
-    ``` bash
-    [DOPLŇTE OVĚŘENÝ PŘÍKAZ PRO SPUŠTĚNÍ HRY]
-    ```
+```bash
+php -S 127.0.0.1:8000 -t web
+```
 
-6.  Webovou část spusťte podle jejího skutečného řešení:
+Pokud není PHP dostupné v systémové proměnné PATH, použijte úplnou cestu k souboru php.exe podle jeho umístění v počítači.
 
-    \[DOPLŇTE PŘESNÝ POSTUP A ADRESU WEBU.\]
+Následně otevřete webový prohlížeč a zadejte adresu:
 
-> Před odevzdáním ověřte celý postup na školním počítači v učebně VT6.
+http://127.0.0.1:8000/templates/index.html
 
-## 4. Popis uživatelského rozhraní hry
+Terminál s běžícím serverem nezavírejte, dokud webovou aplikaci používáte.
 
-### 4.1 Hlavní menu
+### 3.3 Vytvoření uživatelského účtu
 
-Po spuštění se zobrazí hlavní menu hry.
+Před prvním spuštěním hry si vytvořte uživatelský účet.
 
--   **Start:** \[doplňte skutečný způsob zahájení hry\].
--   **Ukončení:** \[doplňte skutečný způsob ukončení hry\].
+1. Otevřete webovou aplikaci.
+2. V navigaci vyberte registraci.
+3. Zadejte uživatelské jméno.
+4. Zadejte heslo.
+5. Zopakujte heslo pro jeho potvrzení.
+6. Potvrďte registraci.
 
-### 4.2 Průběh hry
+Uživatelské jméno nesmí být již obsazené. Hesla se musí shodovat a jejich délka musí odpovídat povolenému rozsahu 6 až 72 bajtů.
 
-Hráč ovládá dinosaura a vyhýbá se kaktusům. Cílem je vydržet co nejdéle
-a získat co nejvyšší skóre.
+Po úspěšné registraci budete přesměrováni na přihlašovací stránku.
 
--   **Ovládání:** \[doplňte skutečné klávesy nebo ovládací prvky\].
--   **Skóre:** \[popište, jak se skóre skutečně počítá\].
--   **Konec hry:** \[popište, co se stane při kolizi\].
+### 3.4 Spuštění hry
 
-### 4.3 Obrazovka po skončení hry
+Otevřete nový terminál v hlavní složce projektu a zadejte příkaz:
 
-Po skončení hry se zobrazí \[doplňte skutečný obsah obrazovky\]. Hráč
-může \[doplňte, zda a jak lze hru restartovat nebo ukončit\].
+```bash
+python -m src.main
+```
 
-## 5. Příklady použití
+Po spuštění se zobrazí herní okno s přihlašovacím formulářem.
 
-1.  Spusťte aplikaci podle kapitoly 3.
-2.  V hlavním menu zvolte spuštění hry.
-3.  Pomocí ovládacích prvků se vyhýbejte překážkám.
-4.  Po skončení hry si prohlédněte dosažené skóre.
-5.  \[Doplňte skutečný postup uložení výsledku a zobrazení výsledků na
-    webu.\]
+Zadejte stejné uživatelské jméno a heslo, které jste použili při registraci na webu.
 
-## 6. Webová část
+Po úspěšném přihlášení se zobrazí hlavní menu hry.
 
-Webová část projektu obsahuje informace o hře, její pravidla a \[doplňte
-skutečný seznam stránek\]. Navigace umožňuje přecházet mezi jednotlivými
-stránkami.
+## 4. Uživatelské rozhraní hry
 
-Pokud jsou dokončeny, popište zde také:
+### 4.1 Přihlašovací obrazovka
 
--   registraci nového uživatele,
--   přihlášení a odhlášení,
--   zobrazení herních výsledků,
--   případné filtrování nebo řazení výsledků.
+Přihlašovací obrazovka obsahuje pole pro uživatelské jméno, pole pro heslo a přihlašovací tlačítko.
 
-**Postup registrace a přihlášení:** \[doplňte až podle hotového webu.\]
+Zadávané heslo je skryto pomocí hvězdiček.
 
-**Zobrazení výsledků:** \[doplňte přesný postup a údaje, které web
-zobrazuje.\]
+Pokud jsou přihlašovací údaje nesprávné, zobrazí se chybové hlášení a uživatel může údaje zadat znovu.
 
-## 7. Databáze a ukládání výsledků
+![Přihlašovací obrazovka](../web/static/images/menu.png)
 
-Projekt používá databázi SQLite. Databázové tabulky podle návrhu ER
-diagramu:
+### 4.2 Hlavní menu
 
--   `user` -- uživatelské účty,
--   `nastaveni` -- nastavení ovládání uživatele,
--   `hra` -- záznamy jednotlivých her,
--   `tag` -- štítky,
--   `hra_tag` -- propojení her a štítků.
+Po úspěšném přihlášení se zobrazí hlavní menu s názvem hry a pokynem ke spuštění.
 
-Způsob ukládání a načítání výsledků: \[doplňte po dokončení propojení
-hry a databáze.\]
+Hra se spustí stisknutím mezerníku.
 
-## 8. Chybové stavy a řešení problémů
+### 4.3 Průběh hry
 
-  -----------------------------------------------------------------------
-  Problém                             Možná příčina a řešení
-  ----------------------------------- -----------------------------------
-  Hra se nespustí                     Ověřte instalaci Pythonu, Pygame a
-                                      závislostí. Zkontrolujte, zda
-                                      spouštíte projekt ze správné
-                                      složky.
+Hráč ovládá dinosaura, který se vyhýbá přibližujícím se kaktusům.
 
-  Chybí obrázek nebo jiný soubor      Ověřte, zda jsou soubory ve
-                                      správných složkách a zda jejich
-                                      názvy odpovídají cestám v programu.
+Stisknutím mezerníku dinosaurus vyskočí. Cílem je vyhýbat se překážkám co nejdéle.
 
-  Nelze se připojit k databázi        Ověřte cestu k databázovému souboru
-                                      a správné vytvoření tabulek.
+V levé horní části herního okna se zobrazuje aktuální skóre. Skóre se postupně zvyšuje během hraní.
 
-  Webová stránka se nezobrazí         Ověřte spuštění webového serveru a
-                                      použitou adresu.
+S rostoucím skóre se zvyšuje rychlost překážek a obtížnost hry.
 
-  Výsledek se neuloží                 Ověřte spojení s databází a
-                                      případné chybové hlášení aplikace.
-  -----------------------------------------------------------------------
+![Průběh hry](../web/static/images/hra.png)
 
-Tato tabulka uvádí obecné postupy. Před finálním odevzdáním ji upravte
-podle skutečných chybových hlášení a ověřeného chování programu.
+### 4.4 Obrazovka Game Over
 
-## 9. Omezení
+Při kolizi dinosaura s překážkou herní kolo končí.
 
--   \[Doplňte známá omezení hry.\]
--   \[Doplňte omezení webové části.\]
--   \[Doplňte případná omezení databáze nebo podporovaných systémů.\]
+Zobrazí se obrazovka Game Over s dosaženým skóre a pokynem k restartování hry.
 
-## 10. Autor a verze
+Výsledek dokončeného kola se automaticky ukládá do databáze.
 
--   **Autor:** \[doplňte jméno\]
--   **Název projektu:** Dino Run
--   **Verze:** \[doplňte verzi\]
--   **Datum poslední aktualizace:** \[doplňte datum\]
+Stisknutím klávesy R lze zahájit nové herní kolo.
+
+![Game Over](../web/static/images/game_over.png)
+
+## 5. Ovládání hry
+
+| Klávesa nebo ovládací prvek | Funkce |
+|---|---|
+| Myš | Výběr přihlašovacích polí a tlačítka |
+| Tab | Přepínání mezi přihlašovacími poli |
+| Backspace | Mazání zadaného textu |
+| Mezerník v hlavním menu | Spuštění hry |
+| Mezerník během hry | Skok dinosaura |
+| R | Restart po skončení hry |
+| Křížek v rohu okna | Ukončení aplikace |
+
+## 6. Webová aplikace
+
+Webová aplikace obsahuje čtyři základní stránky propojené společnou navigací.
+
+### 6.1 Hlavní stránka
+
+Hlavní stránka obsahuje:
+
+- Představení hry Dino Run.
+- Informace o fungování hry.
+- Pravidla a ovládání.
+- Obrázky ze hry.
+- Vývojové diagramy.
+- Informace o autorovi projektu.
+
+### 6.2 Registrace
+
+Registrační stránka umožňuje vytvoření nového uživatelského účtu.
+
+Při registraci jsou kontrolovány zadané údaje, dostupnost uživatelského jména, shoda hesel a jejich délka.
+
+Vytvořený účet lze následně využít ve hře i na webu.
+
+### 6.3 Přihlášení
+
+Na přihlašovací stránce zadejte své uživatelské jméno a heslo.
+
+Po úspěšném přihlášení budete přesměrováni na stránku s herními výsledky.
+
+Na stránce se zobrazí informace o přihlášeném uživateli.
+
+Pro odhlášení klikněte na odkaz Odhlásit se. Následně budete přesměrováni na hlavní stránku.
+
+### 6.4 Výsledky hráčů
+
+Výsledková stránka zobrazuje uložené výsledky jednotlivých hráčů.
+
+Výsledková tabulka obsahuje:
+
+- Pořadí hráče.
+- Uživatelské jméno.
+- Dosažené skóre.
+- Čas odehrané hry v sekundách.
+- Datum a čas uložení výsledku.
+
+Výsledky jsou automaticky řazeny od nejvyššího skóre po nejnižší.
+
+Po dokončení nového herního kola stačí obnovit výsledkovou stránku v prohlížeči.
+
+Výsledky jsou dostupné také bez přihlášení na webu.
+
+## 7. Ukládání herních výsledků
+
+Herní výsledky jsou ukládány do společné databáze SQLite.
+
+Při dokončení herního kola kolizí se automaticky uloží:
+
+- Identifikátor přihlášeného uživatele.
+- Dosažené skóre.
+- Délka odehrané hry.
+- Datum a čas vytvoření záznamu.
+
+Uživatel nemusí výsledky ukládat ručně.
+
+Při zavření herního okna před dokončením kola se aktuální výsledek neuloží.
+
+## 8. Příklad použití projektu
+
+1. Spusťte webovou aplikaci.
+2. Vytvořte si uživatelský účet.
+3. Spusťte hru v novém terminálu.
+4. Přihlaste se pomocí vytvořeného účtu.
+5. Stiskněte mezerník pro zahájení hry.
+6. Přeskakujte překážky pomocí mezerníku.
+7. Po skončení hry si prohlédněte dosažené skóre.
+8. Otevřete nebo obnovte výsledkovou stránku na webu.
+9. Vyhledejte svůj uložený výsledek.
+10. Pro další herní kolo stiskněte klávesu R.
+
+## 9. Chybové stavy a řešení problémů
+
+| Problém | Možné řešení |
+|---|---|
+| Hra se nespustí | Zkontrolujte instalaci Pythonu, potřebných knihoven a správnou složku projektu. |
+| Chybí knihovna Pygame nebo bcrypt | Spusťte příkaz `python -m pip install -r requirements.txt`. |
+| Chybí obrázek hry | Zkontrolujte obsah složky `game/images/`. |
+| Webová stránka se nezobrazí | Ověřte spuštění PHP serveru a správnost adresy. |
+| Příkaz php není rozpoznán | Použijte úplnou cestu k souboru php.exe. |
+| Web se nepřipojí k databázi | Zkontrolujte dostupnost databázového souboru a povolení rozšíření SQLite v PHP. |
+| Uživatelské jméno je obsazené | Zvolte jiné uživatelské jméno. |
+| Hesla se při registraci neshodují | Zadejte do obou polí stejné heslo. |
+| Heslo má nesprávnou délku | Použijte heslo odpovídající povolenému rozsahu. |
+| Přihlášení se nezdařilo | Zkontrolujte uživatelské jméno a heslo. Případně vytvořte nový účet. |
+| Výsledek se nezobrazuje na webu | Dokončete herní kolo kolizí a obnovte výsledkovou stránku. |
+| Nelze uložit výsledek | Zkontrolujte dostupnost databáze a případná chybová hlášení v terminálu. |
+
+## 10. Omezení projektu
+
+- Hra obsahuje jeden základní herní režim.
+- Ovládání hry je pevně nastavené.
+- Hra neobsahuje režim pro více hráčů.
+- Webová aplikace je určena především pro lokální provoz.
+- Vzorové databázové účty se zástupnými hodnotami hesel nelze použít k přihlášení.
+- Projekt byl vyvíjen a testován v prostředí Windows.
+- Kompatibilitu se školními počítači v učebně VT6 je nutné ověřit.
+
+## 11. Autor a informace o projektu
+
+- Název projektu: Dino Run
+- Autor: Petr Ježek
+- Školní rok: 2026/2027
+- Typ projektu: Maturitní projekt
+- Verze manuálu: 1.0
+- Datum poslední aktualizace: 27. 12. 2026
